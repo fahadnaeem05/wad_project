@@ -1,0 +1,5 @@
+const User=require("../models/User"),bcrypt=require("bcryptjs");
+exports.register=async(req,res,next)=>{try{const {name,email,password}=req.body;if(!name||!email||!password||password.length<8)return res.status(400).json({message:"Name, valid email and password (8+ characters) are required"});if(await User.findOne({email}))return res.status(409).json({message:"Email already registered"});const user=await User.create({name,email,passwordHash:await bcrypt.hash(password,12)});req.session.user={id:user.id,name:user.name,email:user.email,role:user.role};res.status(201).json({user:req.session.user});}catch(e){next(e)}};
+exports.login=async(req,res,next)=>{try{const user=await User.findOne({email:req.body.email});if(!user||!await bcrypt.compare(req.body.password||"",user.passwordHash))return res.status(401).json({message:"Invalid email or password"});req.session.user={id:user.id,name:user.name,email:user.email,role:user.role};res.json({user:req.session.user});}catch(e){next(e)}};
+exports.logout=(req,res)=>req.session.destroy(()=>res.json({message:"Logged out"}));
+exports.me=(req,res)=>res.json({user:req.session.user||null});
